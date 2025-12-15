@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AvMate — Hustle AI Assistant</title>
+  <meta name="theme-color" content="#0c0f14" />
+  <style>
+    /* ------------------ Base / Reset ------------------ */
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --bg:#0c0f14; --bg-soft:#11141a; --text:#e8e8ea; --muted:#a7a7b0;
+      --brandA:#00d4ff; --brandB:#4a00e0; --card:rgba(255,255,255,.06);
+      --stroke:rgba(255,255,255,.12); --glass:rgba(255,255,255,.05);
+      --shadow:0 14px 50px rgba(0,0,0,.55);
+    }
+    body.light{
+      --bg:#f7f8fb; --bg-soft:#ffffff; --text:#0e1116; --muted:#556070;
+      --card:rgba(0,0,0,.04); --stroke:rgba(0,0,0,.12); --glass:rgba(0,0,0,.04);
+      --shadow:0 12px 40px rgba(0,0,0,.08);
+    }
+    html{scroll-behavior:smooth}
+    body{
+      background:var(--bg); color:var(--text); font:16px/1.55 "Inter",system-ui,-apple-system,Segoe UI,Roboto;
+      overflow-x:hidden; transition:background .4s,color .4s;
+    }
+    a{color:inherit;text-decoration:none}
+    /* ------------------ Cursor Glow ------------------ */
+    .cursor{
+      position:fixed;inset:0 auto auto 0; width:42px;height:42px;border-radius:50%;
+      background:radial-gradient(60% 60% at 50% 50%, rgba(0,212,255,.35), transparent 70%);
+      mix-blend-mode:screen; pointer-events:none; transform:translate(-50%,-50%);
+      transition:width .18s,height .18s,opacity .2s; z-index:9999;
+    }
+    @media (pointer:coarse){ .cursor{opacity:0;} }
+
+    /* ------------------ Navbar ------------------ */
+    nav{
+      position:fixed;top:0;left:0;right:0;z-index:1000;
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      padding:14px 28px; backdrop-filter:blur(16px); background:var(--glass);
+      border-bottom:1px solid var(--stroke);
+    }
+    .logo{
+      font-weight:800;font-size:1.35rem;
+      background:linear-gradient(90deg,var(--brandA),var(--brandB));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      letter-spacing:.4px;
+    }
+    .nav-links{display:flex;gap:22px;align-items:center}
+    .nav-links a{
+      color:var(--muted); position:relative; padding:6px 2px; transition:.25s;
+    }
+    .nav-links a:hover{color:var(--text)}
+    .nav-links a::after{
+      content:""; position:absolute; left:0; bottom:-6px; height:2px; width:0%;
+      background:linear-gradient(90deg,var(--brandA),var(--brandB)); transition:width .25s;
+    }
+    .nav-links a:hover::after, .nav-links a.is-active::after{width:100%}
+    .theme-toggle{
+      border:2px solid var(--brandA); background:transparent; color:var(--brandA);
+      padding:6px 12px; border-radius:999px; cursor:pointer; transition:.25s;
+    }
+    .theme-toggle:hover{background:var(--brandA); color:#0e1116}
+
+    /* ------------------ Hero ------------------ */
+    .hero{
+      position:relative; min-height:100svh; display:grid; place-items:center;
+      padding:7rem 1rem 5rem; overflow:hidden; isolation:isolate;
+    }
+    .hero-inner{ text-align:center; max-width:900px; padding-inline:1rem; }
+    .title{
+      font-size:clamp(2.4rem,7vw,4.2rem); font-weight:900; letter-spacing:.3px;
+      line-height:1.05; margin-bottom:14px;
+      background:linear-gradient(90deg,var(--brandA),var(--brandB));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      filter:drop-shadow(0 4px 20px rgba(0,212,255,.25));
+    }
+    .subtitle{color:var(--muted); max-width:720px; margin:0 auto 26px; font-size:1.08rem}
+    .cta{display:flex;gap:12px; justify-content:center; flex-wrap:wrap}
+    .btn{
+      border:none; border-radius:999px; padding:12px 20px; font-weight:700; cursor:pointer;
+      background:linear-gradient(90deg,var(--brandA),var(--brandB)); color:white;
+      box-shadow:0 10px 30px rgba(0,212,255,.25); transition:transform .18s, box-shadow .18s;
+    }
+    .btn:hover{transform:translateY(-2px) scale(1.03); box-shadow:0 14px 40px rgba(0,212,255,.35)}
+    .btn.secondary{
+      background:transparent; border:1.5px solid var(--stroke); color:var(--text); box-shadow:none;
+    }
+    .btn.secondary:hover{border-color:var(--brandA)}
+
+    /* Parallax layers (hero) */
+    .parallax{
+      position:absolute; inset:0; z-index:-1; pointer-events:none;
+    }
+    .blob{
+      position:absolute; border-radius:50%;
+      background:radial-gradient(60% 60% at 50% 50%, rgba(0,212,255,.18), transparent 70%);
+      mix-blend-mode:screen; filter:blur(1px);
+    }
+    .blob.b1{width:260px;height:260px; left:6%; top:18%}
+    .blob.b2{width:180px;height:180px; right:14%; top:30%}
+    .blob.b3{width:340px;height:340px; left:28%; bottom:8%}
+    .grid-lines{
+      position:absolute; inset:0; background:
+        linear-gradient(transparent 31px, rgba(255,255,255,.06) 32px),
+        linear-gradient(90deg, transparent 31px, rgba(255,255,255,.06) 32px);
+      background-size:32px 32px; opacity:.18; mask-image:radial-gradient(70% 70% at 50% 40%, black 60%, transparent 90%);
+    }
+
+    /* ------------------ Sections ------------------ */
+    section{padding:5.5rem 1.25rem}
+    .center{max-width:1100px; margin:0 auto}
+
+    /* Chat (glass card) */
+    .chat-wrap{display:flex; justify-content:center}
+    .chat{
+      width:min(92vw,460px); height:560px; display:flex; flex-direction:column; overflow:hidden;
+      border-radius:22px; background:var(--card); border:1px solid var(--stroke);
+      box-shadow: var(--shadow), inset 0 0 28px rgba(0,212,255,.12);
+      backdrop-filter: blur(14px);
+    }
+    .chatbox{flex:1; padding:18px; overflow:auto; display:flex; flex-direction:column; gap:12px}
+    .msg{display:flex; align-items:flex-end; gap:10px; max-width:78%}
+    .msg.user{align-self:flex-end; flex-direction:row-reverse}
+    .avatar{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:0 0 auto;border:1px solid var(--stroke)}
+    .avatar img{width:100%;height:100%;object-fit:cover}
+    .bubble{
+      background:rgba(255,255,255,.09); padding:12px 14px; border-radius:16px; font-size:.96rem;
+      box-shadow:0 4px 14px rgba(0,0,0,.15)
+    }
+    .msg.user .bubble{
+      background:linear-gradient(90deg,var(--brandA),var(--brandB)); color:#0e1116; font-weight:600;
+    }
+    .input{
+      display:flex; align-items:center; gap:10px; padding:12px; background:rgba(0,0,0,.35);
+      border-top:1px solid var(--stroke)
+    }
+    .input input{
+      flex:1; padding:12px 16px; border:none; outline:none; border-radius:999px;
+      background:rgba(255,255,255,.1); color:var(--text)
+    }
+    .icon-btn{
+      width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;
+      display:grid;place-items:center;font-size:1.15rem;color:#0e1116;
+      background:linear-gradient(135deg,var(--brandA),var(--brandB));
+      box-shadow:0 0 12px rgba(0,212,255,.45); transition:transform .16s, box-shadow .16s
+    }
+    .icon-btn:hover{transform:scale(1.08); box-shadow:0 0 22px rgba(0,212,255,.7)}
+    .send{background:var(--brandA);}
+
+    .img-in-bubble{max-width:220px;border-radius:12px;margin-top:6px}
+
+    /* Blogs */
+    .section-title{font-size:2.1rem;text-align:center;margin-bottom:2.2rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+    .card{
+      background:var(--card); border:1px solid var(--stroke); border-radius:18px; padding:20px; cursor:pointer;
+      transition:transform .2s, box-shadow .2s; box-shadow:var(--shadow);
+    }
+    .card:hover{transform:translateY(-6px); box-shadow:0 16px 50px rgba(0,0,0,.35)}
+    .card h3{font-size:1.1rem;margin-bottom:.6rem}
+    .card p{color:var(--muted)}
+
+    /* Newsletter */
+    .newsletter{
+      background:linear-gradient(135deg,var(--brandA),var(--brandB));
+      color:#0e1116; text-align:center; border-top:1px solid var(--stroke)
+    }
+    .newsletter .wrap{max-width:760px;margin:0 auto}
+    .newsletter h2{font-size:1.8rem;margin-bottom:.6rem}
+    .newsletter p{opacity:.8;margin-bottom:1rem}
+    .newsletter form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .newsletter input{
+      min-width:260px;padding:14px 16px;border-radius:999px;border:none;outline:none
+    }
+    .newsletter button{
+      padding:14px 18px;border-radius:999px;border:none;font-weight:800;cursor:pointer
+    }
+
+    /* Footer */
+    footer{background:var(--bg-soft); padding:22px; text-align:center; color:var(--muted); border-top:1px solid var(--stroke)}
+
+    /* Reveal Animations */
+    .reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease, transform .6s ease}
+    .reveal.show{opacity:1;transform:translateY(0)}
+
+    /* Accessibility */
+    @media (prefers-reduced-motion:reduce){
+      .cursor,.blob,.reveal,.btn,.icon-btn{transition:none;animation:none}
+    }
+  </style>
+</head>
+<body>
+  <!-- Glow Cursor -->
+  <div class="cursor" id="cursor"></div>
+
+  <!-- Navbar -->
+  <nav>
+    <div class="logo">AvMate</div>
+    <div class="nav-links">
+      <a href="#chat" class="js-link">Chat</a>
+      <a href="#blogs" class="js-link">Blogs</a>
+      <a href="#newsletter" class="js-link">Newsletter</a>
+    </div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌙</button>
+  </nav>
+
+  <!-- Hero -->
+  <header class="hero" id="home">
+    <!-- parallax field -->
+    <div class="parallax" aria-hidden="true">
+      <div class="grid-lines" data-depth="0.05"></div>
+      <div class="blob b1" data-depth="0.14"></div>
+      <div class="blob b2" data-depth="0.2"></div>
+      <div class="blob b3" data-depth="0.1"></div>
+    </div>
+
+    <div class="hero-inner reveal">
+      <h1 class="title">Your Personal Hustle AI</h1>
+      <p class="subtitle">Plan smarter, learn faster, and stay consistent. AvMate blends a modern assistant with curated career guides for hustlers & students.</p>
+      <div class="cta">
+        <button class="btn" onclick="document.querySelector('#chat').scrollIntoView({behavior:'smooth'})">Start Chat</button>
+        <button class="btn secondary" onclick="document.querySelector('#blogs').scrollIntoView({behavior:'smooth'})">Explore Blogs</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Chat -->
+  <section class="center reveal" id="chat">
+    <h2 class="section-title">Chat with AvMate</h2>
+    <div class="chat-wrap">
+      <div class="chat" role="region" aria-label="chat interface">
+        <div class="chatbox" id="chatBox">
+          <div class="msg bot">
+            <div class="avatar"><img src="https://cdn-icons-png.flaticon.com/512/4712/4712027.png" alt="bot"></div>
+            <div class="bubble">👋 Hey Hustler! What do you want to achieve today?</div>
+          </div>
+        </div>
+        <div class="input">
+          <input id="userInput" type="text" placeholder="Type your message…" aria-label="message" />
+          <input id="imageInput" type="file" accept="image/*" style="display:none" />
+          <button class="icon-btn" id="uploadBtn" title="Upload image" aria-label="Upload image">📷</button>
+          <button class="icon-btn send" id="sendBtn" title="Send" aria-label="Send">➡️</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Blogs -->
+  <section class="center reveal" id="blogs">
+    <h2 class="section-title">Hustle Guides & Career Blogs</h2>
+    <div class="grid">
+      <article class="card"><h3>Top 5 Side Hustles for Students</h3><p>Start fast, earn smarter — ideas that build skills and bank.</p></article>
+      <article class="card"><h3>Roadmap: Web Developer in 2025</h3><p>From HTML to full-stack — a crisp plan with checkpoints.</p></article>
+      <article class="card"><h3>Pomodoro for Deep Focus</h3><p>Turn 25/5 into your daily superpower for study & work.</p></article>
+      <article class="card"><h3>LinkedIn That Converts</h3><p>Profile polish + outreach scripts that actually get replies.</p></article>
+    </div>
+  </section>
+
+  <!-- Newsletter -->
+  <section class="newsletter reveal" id="newsletter">
+    <div class="wrap">
+      <h2>Join Our Hustle Community</h2>
+      <p>Weekly guides, playbooks, and exclusive drops in your inbox.</p>
+      <form onsubmit="event.preventDefault(); alert('Subscribed! 🚀');">
+        <input type="email" required placeholder="Enter your email" aria-label="Email address" />
+        <button type="submit">Subscribe</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    © 2025 AvMate — Built with ❤️ for Hustlers, Students & Dreamers.
+  </footer>
+
+  <!-- =================== Scripts =================== -->
+  <script>
+    /* ---------- Utilities ---------- */
+    const qs = s => document.querySelector(s);
+    const qsa = s => [...document.querySelectorAll(s)];
+
+    /* ---------- Chat Logic ---------- */
+    const chatBox = qs('#chatBox');
+    const userInput = qs('#userInput');
+    const sendBtn = qs('#sendBtn');
+    const uploadBtn = qs('#uploadBtn');
+    const imageInput = qs('#imageInput');
+
+    function addMessage(text, sender='user', imageSrc=null){
+      const msg = document.createElement('div');
+      msg.className = `msg ${sender}`;
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      const aimg = document.createElement('img');
+      aimg.alt = sender;
+      aimg.src = sender==='user'
+        ? 'https://cdn-icons-png.flaticon.com/512/147/147144.png'
+        : 'https://cdn-icons-png.flaticon.com/512/4712/4712027.png';
+      avatar.appendChild(aimg);
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      if (text) bubble.textContent = text;
+      if (imageSrc){
+        const im = document.createElement('img');
+        im.src = imageSrc; im.className = 'img-in-bubble';
+        bubble.appendChild(im);
+      }
+
+      msg.appendChild(avatar); msg.appendChild(bubble);
+      chatBox.appendChild(msg);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function botTypingThen(reply, delay=700){
+      const typing = document.createElement('div');
+      typing.className = 'msg bot';
+      typing.innerHTML = `
+        <div class="avatar"><img src="https://cdn-icons-png.flaticon.com/512/4712/4712027.png" alt="bot"></div>
+        <div class="bubble">...</div>`;
+      chatBox.appendChild(typing); chatBox.scrollTop = chatBox.scrollHeight;
+      setTimeout(()=>{ typing.remove(); addMessage(reply,'bot'); }, delay);
+    }
+
+    sendBtn.addEventListener('click', () => {
+      const text = userInput.value.trim(); if(!text) return;
+      addMessage(text,'user'); userInput.value='';
+      botTypingThen("⚡ Soon I'll be your real AI hustle assistant connected with GPT!");
+    });
+
+    userInput.addEventListener('keydown', e => {
+      if(e.key === 'Enter') sendBtn.click();
+    });
+
+    uploadBtn.addEventListener('click', () => imageInput.click());
+    imageInput.addEventListener('change', e => {
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = () => addMessage(null,'user',reader.result);
+      reader.readAsDataURL(file);
+      botTypingThen("🔥 Nice upload! I'll analyze this soon.", 850);
+    });
+
+    /* ---------- Theme Toggle (persist) ---------- */
+    const themeToggle = qs('#themeToggle');
+    // Load saved
+    const saved = localStorage.getItem('avmate-theme');
+    if(saved === 'light') document.body.classList.add('light');
+    themeToggle.textContent = document.body.classList.contains('light') ? '🌞' : '🌙';
+    // Toggle
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      const mode = document.body.classList.contains('light') ? 'light' : 'dark';
+      localStorage.setItem('avmate-theme', mode);
+      themeToggle.textContent = mode==='light' ? '🌞' : '🌙';
+    });
+
+    /* ---------- Glow Cursor ---------- */
+    const cursor = qs('#cursor');
+    document.addEventListener('mousemove', e => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top  = e.clientY + 'px';
+    });
+    document.addEventListener('mousedown', () => { cursor.style.width='70px'; cursor.style.height='70px'; });
+    document.addEventListener('mouseup',   () => { cursor.style.width='42px'; cursor.style.height='42px'; });
+
+    /* ---------- Parallax (mouse + scroll) ---------- */
+    const depths = qsa('[data-depth]');
+    let mouseX = 0, mouseY = 0;
+    document.addEventListener('pointermove', (e)=>{
+      const { innerWidth:w, innerHeight:h } = window;
+      mouseX = (e.clientX / w - 0.5);
+      mouseY = (e.clientY / h - 0.5);
+    });
+
+    function parallaxTick(){
+      const scrollY = window.scrollY || window.pageYOffset;
+      depths.forEach(el=>{
+        const d = parseFloat(el.dataset.depth || 0.1);
+        const x = mouseX * 30 * d;
+        const y = mouseY * 30 * d + scrollY * d * 0.25;
+        el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      });
+      requestAnimationFrame(parallaxTick);
+    }
+    requestAnimationFrame(parallaxTick);
+
+    /* ---------- Reveal on Scroll ---------- */
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(en=>{
+        if(en.isIntersecting){ en.target.classList.add('show'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    qsa('.reveal').forEach(el=> io.observe(el));
+
+    /* ---------- Active Link Sync ---------- */
+    const sections = [
+      {id:'#chat', link:null},
+      {id:'#blogs', link:null},
+      {id:'#newsletter', link:null},
+    ];
+    sections.forEach(s=>{
+      s.el = qs(s.id);
+      s.link = qsa('.js-link').find(a=> a.getAttribute('href') === s.id);
+    });
+    const spy = new IntersectionObserver((entries)=>{
+      entries.forEach(en=>{
+        const s = sections.find(x=> x.el === en.target);
+        if(!s || !s.link) return;
+        if(en.isIntersecting){
+          qsa('.js-link').forEach(a=>a.classList.remove('is-active'));
+          s.link.classList.add('is-active');
+        }
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    sections.forEach(s=> s.el && spy.observe(s.el));
+  </script>
+</body>
+</html>
